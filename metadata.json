@@ -1,0 +1,8 @@
+{
+  "name": "Sentiments - Emotion Detector",
+  "description": "An aesthetic text analysis app that detects human emotions using Gemini AI and stores history in SQLite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
