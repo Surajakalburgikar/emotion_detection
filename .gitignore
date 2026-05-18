@@ -4,6 +4,13 @@ dist/
 coverage/
 .DS_Store
 *.log
-.env*
+# Environment
+.env
+.env.*
 !.env.example
+
+# Databases
 *.db
+*.db-journal
+*.db-shm
+*.db-wal
