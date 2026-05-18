@@ -1,69 +1,21 @@
-import React, { useState, useEffect, ReactNode } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
-  Send, 
-  History, 
-  Trash2, 
-  Smile, 
-  Frown, 
-  Flame, 
-  Zap, 
-  Ghost, 
-  Skull, 
-  Minus,
-  Settings,
-  Info,
-  ChevronRight,
+  History as HistoryIcon, 
+  Settings as SettingsIcon,
   Loader2,
-  Cpu,
   BrainCircuit,
   Sparkles
 } from "lucide-react";
 
-interface Detection {
-  id: number;
-  text: string;
-  emotion: string;
-  score: number;
-  explanation: string;
-  created_at: string;
-  source?: string;
-}
+import { Detection, EngineType } from "./types";
+import { MAX_CHARS } from "./constants";
+import { apiService } from "./services/api";
 
-const emotionMap: Record<string, { icon: any; color: string; bg: string; border: string }> = {
-  Happiness: { icon: Smile, color: "text-white", bg: "bg-white/10", border: "border-white/10" },
-  Sadness: { icon: Frown, color: "text-slate-400", bg: "bg-slate-400/5", border: "border-slate-400/10" },
-  Anger: { icon: Flame, color: "text-white", bg: "bg-white/10", border: "border-white/10" },
-  Surprise: { icon: Zap, color: "text-white", bg: "bg-white/10", border: "border-white/10" },
-  Fear: { icon: Ghost, color: "text-slate-400", bg: "bg-slate-400/5", border: "border-slate-400/10" },
-  Disgust: { icon: Skull, color: "text-slate-400", bg: "bg-slate-400/5", border: "border-slate-400/10" },
-  Neutral: { icon: Minus, color: "text-slate-500", bg: "bg-white/5", border: "border-white/10" },
-};
-
-const MAX_CHARS = 1000;
-
-function Tooltip({ children, text }: { children: ReactNode, text: string }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div className="relative flex items-center justify-center" onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
-      {children}
-      <AnimatePresence>
-        {show && (
-          <motion.div
-            initial={{ opacity: 0, y: 5, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.95 }}
-            transition={{ duration: 0.15 }}
-            className="absolute bottom-full mb-2 px-3 py-1.5 bg-[#1A1A1A] border border-white/10 rounded-lg text-white text-[10px] font-bold uppercase tracking-widest whitespace-nowrap z-[100] shadow-2xl pointer-events-none"
-          >
-            {text}
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-x-4 border-x-transparent border-t-4 border-t-[#1A1A1A]" />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
+import { Tooltip } from "./components/Tooltip";
+import { HistorySidebar } from "./components/HistorySidebar";
+import { SettingsModal } from "./components/SettingsModal";
+import { EmotionResult } from "./components/EmotionResult";
 
 export default function App() {
   const [text, setText] = useState("");
@@ -72,7 +24,7 @@ export default function App() {
   const [history, setHistory] = useState<Detection[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [userApiKey, setUserApiKey] = useState(localStorage.getItem("sentiments_api_key") || "");
-  const [engine, setEngine] = useState<"auto" | "gemini" | "local">((localStorage.getItem("sentiments_engine") as any) || "auto");
+  const [engine, setEngine] = useState<EngineType>((localStorage.getItem("sentiments_engine") as EngineType) || "auto");
   const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
@@ -81,11 +33,10 @@ export default function App() {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch("/api/history");
-      const data = await res.json();
+      const data = await apiService.fetchHistory();
       setHistory(data);
     } catch (err) {
-      console.error(err);
+      console.error("Fetch history error:", err);
     }
   };
 
@@ -93,13 +44,7 @@ export default function App() {
     if (!text.trim() || text.length > MAX_CHARS) return;
     setLoading(true);
     try {
-      const res = await fetch("/api/detect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, userApiKey, engine }),
-      });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      const data = await apiService.detectEmotion(text, userApiKey, engine);
       setResult(data);
       setText("");
       fetchHistory();
@@ -110,23 +55,21 @@ export default function App() {
     }
   };
 
-  const deleteHistoryItem = async (id: number) => {
+  const handleDeleteHistoryItem = async (id: number) => {
     try {
-      await fetch(`/api/history/${id}`, { method: "DELETE" });
-      setHistory(history.filter(item => item.id !== id));
+      await apiService.deleteHistoryItem(id);
+      setHistory(prev => prev.filter(item => item.id !== id));
       if (result?.id === id) setResult(null);
     } catch (err) {
-      console.error(err);
+      console.error("Delete error:", err);
     }
   };
 
-  const saveSettings = () => {
+  const handleSaveSettings = () => {
     localStorage.setItem("sentiments_api_key", userApiKey);
     localStorage.setItem("sentiments_engine", engine);
     setShowSettings(false);
   };
-
-  const currentEmotion = result ? emotionMap[result.emotion] || emotionMap.Neutral : null;
 
   return (
     <div className="min-h-screen bg-[#050505] text-slate-400 font-sans selection:bg-white/10 overflow-x-hidden">
@@ -141,25 +84,24 @@ export default function App() {
         <div className="flex items-center gap-2">
           <Tooltip text="View History">
             <button 
-              onClick={() => setShowHistory(!showHistory)}
+              onClick={() => setShowHistory(true)}
               className="p-2.5 text-slate-500 hover:text-white hover:bg-white/5 rounded-xl transition-all"
             >
-              <History size={18} />
+              <HistoryIcon size={18} />
             </button>
           </Tooltip>
           <Tooltip text="Settings">
             <button 
-              onClick={() => setShowSettings(!showSettings)}
+              onClick={() => setShowSettings(true)}
               className="p-2.5 text-slate-500 hover:text-white hover:bg-white/5 rounded-xl transition-all"
             >
-              <Settings size={18} />
+              <SettingsIcon size={18} />
             </button>
           </Tooltip>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto pt-40 pb-32 px-8 relative z-10">
-        {/* Intro */}
         <div className="mb-14 text-center">
           <motion.h2 
             initial={{ opacity: 0, y: 10 }}
@@ -170,7 +112,6 @@ export default function App() {
           </motion.h2>
         </div>
 
-        {/* Input Area */}
         <div className="relative max-w-2xl mx-auto pt-4">
           <div className="relative">
             <textarea
@@ -197,241 +138,31 @@ export default function App() {
           </div>
         </div>
 
-        {/* Results Card */}
         <AnimatePresence mode="wait">
-          {result && (
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98 }}
-              className="mt-16"
-            >
-              <div className="relative p-12 rounded-[2.5rem] bg-[#080808] border border-white/5 overflow-hidden">
-                <div className="relative z-10">
-                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                    <div className="flex items-center gap-8">
-                      <div className="w-20 h-20 rounded-3xl flex items-center justify-center bg-white shadow-2xl border border-white/10">
-                        {currentEmotion && (
-                          <currentEmotion.icon size={42} className="text-black" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-2">
-                           <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-600">Primary Emotion</span>
-                           {result.source === 'transformer' && (
-                             <span className="text-[10px] bg-slate-900 px-2 py-0.5 rounded text-slate-400 border border-white/5 font-bold">
-                               LOCAL ML
-                             </span>
-                           )}
-                        </div>
-                        <h2 className="text-6xl font-black tracking-tighter text-white uppercase">
-                          {result.emotion}
-                        </h2>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-start md:items-end">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-600 mb-2">Confidence</span>
-                      <div className="text-4xl font-mono font-bold text-white tabular-nums">
-                        {(result.score * 100).toFixed(1)}%
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="grid md:grid-cols-2 gap-12 pt-8 border-t border-white/5">
-                    <div className="space-y-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-600">Analyzed Content</span>
-                      <p className="text-xl text-slate-200 leading-relaxed font-medium">
-                        "{result.text}"
-                      </p>
-                    </div>
-
-                    <div className="space-y-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-600 flex items-center gap-2">
-                        <Info size={12} /> Insight
-                      </span>
-                      <p className="text-sm text-slate-500 leading-relaxed max-w-sm">
-                        {result.explanation}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
+          {result && <EmotionResult result={result} />}
         </AnimatePresence>
-
       </main>
 
-      {/* Sidebar History */}
-      <AnimatePresence>
-        {showHistory && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowHistory(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xl z-40"
-            />
-            <motion.aside
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              className="fixed right-0 top-0 h-full w-full max-w-md bg-[#080808] border-l border-white/5 shadow-2xl z-50 overflow-hidden flex flex-col"
-            >
-              <div className="p-8 border-b border-white/5 flex justify-between items-center">
-                <div>
-                  <h2 className="text-xl font-black text-white flex items-center gap-2">
-                    History
-                  </h2>
-                  <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold mt-1">Previous Detections</p>
-                </div>
-                <button 
-                  onClick={() => setShowHistory(false)}
-                  className="p-2 hover:bg-white/5 rounded-xl transition-all"
-                >
-                  <ChevronRight size={24} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                {history.map((item) => {
-                  const data = emotionMap[item.emotion] || emotionMap.Neutral;
-                  const Icon = data.icon;
-                  return (
-                    <div 
-                      key={item.id} 
-                      className="group p-5 bg-white/[0.02] hover:bg-white/[0.04] border border-white/5 hover:border-white/10 rounded-2xl transition-all cursor-pointer relative"
-                      onClick={() => {
-                        setResult(item);
-                        setShowHistory(false);
-                      }}
-                    >
-                      <div className="flex justify-between items-start mb-4">
-                        <div className={`p-2.5 rounded-xl ${data.bg} border ${data.border} ${data.color}`}>
-                          <Icon size={18} />
-                        </div>
-                        <Tooltip text="Delete scan">
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteHistoryItem(item.id);
-                            }}
-                            className="opacity-0 group-hover:opacity-100 p-2 text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </Tooltip>
-                      </div>
-                      <p className="text-slate-300 line-clamp-2 mb-4 font-medium leading-relaxed group-hover:text-white transition-colors">"{item.text}"</p>
-                      <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-slate-600">
-                        <span className={data.color}>{item.emotion} • {(item.score * 100).toFixed(0)}%</span>
-                        <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-                {history.length === 0 && (
-                  <div className="text-center py-20 text-slate-700">
-                    <History size={48} className="mx-auto mb-4 opacity-10" />
-                    <p className="text-sm font-bold uppercase tracking-widest">Archive Empty</p>
-                  </div>
-                )}
-              </div>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+      <HistorySidebar 
+        isOpen={showHistory}
+        onClose={() => setShowHistory(false)}
+        history={history}
+        onSelectItem={(item) => {
+          setResult(item);
+          setShowHistory(false);
+        }}
+        onDeleteItem={handleDeleteHistoryItem}
+      />
 
-      {/* Settings Modal */}
-      <AnimatePresence>
-        {showSettings && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowSettings(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-2xl"
-            />
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative bg-[#080808] w-full max-w-md rounded-[2.5rem] p-12 shadow-2xl border border-white/10"
-            >
-              <div className="flex items-center gap-4 mb-10">
-                <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-black">
-                   <Settings size={22} />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-black text-white tracking-tight">Configuration</h2>
-                  <p className="text-[10px] text-slate-600 font-bold uppercase tracking-widest">System Preferences</p>
-                </div>
-              </div>
-              
-              <div className="space-y-10">
-                <div className="space-y-4">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest pl-1">Primary Engine</label>
-                  <div className="grid grid-cols-1 gap-2">
-                    {(['auto', 'gemini', 'local'] as const).map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => setEngine(m)}
-                        className={`flex items-center justify-between px-6 py-4 rounded-[1.25rem] border transition-all ${
-                          engine === m 
-                            ? 'bg-white/10 border-white/20 text-white' 
-                            : 'bg-white/[0.02] border-white/5 text-slate-500 hover:border-white/10'
-                        }`}
-                      >
-                        <div className="text-left">
-                          <div className="text-xs font-black uppercase tracking-wider">
-                            {m === 'auto' ? 'Hybrid Mode' : m === 'gemini' ? 'Cloud Force' : 'Local Only'}
-                          </div>
-                          <div className="text-[9px] font-medium opacity-60 mt-0.5">
-                            {m === 'auto' && "Smart fallback based on availability"}
-                            {m === 'gemini' && "Highest accuracy via Gemini API"}
-                            {m === 'local' && "Private analysis on your server"}
-                          </div>
-                        </div>
-                        {engine === m && <div className="w-2 h-2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest pl-1">API Authentication</label>
-                  <input 
-                    type="password" 
-                    value={userApiKey}
-                    onChange={(e) => setUserApiKey(e.target.value)}
-                    placeholder="Custom Gemini API Key"
-                    className="w-full px-6 py-4 bg-white/[0.03] border border-white/5 rounded-2xl text-white placeholder:text-slate-800 focus:border-white/20 outline-none transition-all font-mono text-sm"
-                  />
-                  <p className="text-[9px] text-slate-700 pl-1 leading-relaxed">
-                    Leave blank to use the server's default configuration.
-                  </p>
-                </div>
-                
-                <div className="flex gap-3 pt-4">
-                  <button 
-                    onClick={saveSettings}
-                    className="flex-1 bg-white text-black font-black py-5 rounded-2xl hover:bg-slate-200 transition-all uppercase text-xs tracking-[0.1em]"
-                  >
-                    Apply Changes
-                  </button>
-                  <button 
-                    onClick={() => setShowSettings(false)}
-                    className="bg-white/5 text-slate-500 px-6 font-bold py-5 rounded-2xl hover:bg-white/10 transition-all uppercase text-xs"
-                  >
-                    Discard
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <SettingsModal 
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        engine={engine}
+        setEngine={setEngine}
+        userApiKey={userApiKey}
+        setUserApiKey={setUserApiKey}
+        onSave={handleSaveSettings}
+      />
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');

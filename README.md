@@ -4,15 +4,41 @@ A minimalist emotion detection application built with React, Express, and Gemini
 
 ## Features
 
-- **Hybrid Intelligence**: Uses Google's Gemini 1.5 Flash for high-accuracy analysis.
-- **Local Fallback**: Implements a sophisticated keyword-based analysis engine if the API is unavailable.
+- **Hybrid Intelligence**: Uses a prioritized chain of AI models (Gemini 3.1 Flash Lite, Gemma 4 31B, Gemini 1.5 Flash) for high-accuracy analysis with automatic fallback.
+- **Local Fallback**: Implements a sophisticated keyword-based analysis engine if no cloud models are available.
 - **Minimalist Design**: A clean, dark-themed interface built with Tailwind CSS and Framer Motion.
 - **History Tracking**: Keeps a local record of your emotional scans using SQLite.
 - **Privacy First**: Choose between Cloud (Gemini) or Local analysis.
 
+### Supported Emotions
+
+The system is trained to detect seven core emotional states:
+- **Happiness**: Joy, excitement, and positivity.
+- **Sadness**: Grief, sorrow, and low energy.
+- **Anger**: Frustration, rage, and annoyance.
+- **Fear**: Anxiety, worry, and apprehension.
+- **Surprise**: Shock, wonder, and amazement.
+- **Disgust**: Revulsion and strong dislike.
+- **Neutral**: Calm and stable states.
+
+### System Architecture
+
+The application follows a modular architecture for better maintainability:
+
+- **`/server`**: 
+  - `ai.ts`: Manages the cloud model fallback chain (Gemini/Gemma).
+  - `ml.ts`: Handles local NLP using Transformers.js and keyword fallbacks.
+  - `db.ts`: SQLite database connection and migrations.
+  - `routes.ts`: Express API endpoints.
+  - `schemas.ts`: Zod validation and TypeScript types.
+- **`/src`**:
+  - `components/`: Modular React components (Sidebar, Modals, Results).
+  - `services/`: API client services.
+  - `types.ts` & `constants.ts`: Shared definitions and configuration.
+
 ### ML Engine Details
 
-- **Cloud Mode**: Uses Gemini 1.5 Flash. Requires an API key. 
+- **Cloud Mode**: Uses Gemini 3.1 Flash Lite. Requires an API key. 
 - **Local (Model) Mode**: Uses `distilbert-base-uncased-emotion`. The first time you use this, the model will download automatically if internet is available. **No manual training required.**
 - **Local (Fallback) Mode**: If the ML model cannot be downloaded (e.g., restricted network), the app uses a sophisticated keyword-based engine.
 
