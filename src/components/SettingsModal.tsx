@@ -37,74 +37,74 @@ export function SettingsModal({
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="relative bg-[#080808] w-full max-w-md rounded-[2.5rem] p-12 shadow-2xl border border-white/10"
+            className="relative bg-[#0A0A0A] w-full max-w-md rounded-[3rem] p-14 shadow-[0_0_80px_-20px_rgba(255,255,255,0.1)] border border-white/5"
           >
-            <div className="flex items-center gap-4 mb-10">
-              <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-black">
-                 <Settings size={22} />
+            <div className="flex items-center gap-6 mb-12">
+              <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-black shadow-2xl">
+                 <Settings size={28} />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-white tracking-tight">Configuration</h2>
-                <p className="text-[10px] text-slate-600 font-bold uppercase tracking-widest">System Preferences</p>
+                <h2 className="text-3xl font-black text-white tracking-tighter uppercase">Config</h2>
+                <p className="text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em]">Global Environment</p>
               </div>
             </div>
             
-            <div className="space-y-10">
-              <div className="space-y-4">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest pl-1">Primary Engine</label>
-                <div className="grid grid-cols-1 gap-2">
+            <div className="space-y-12">
+              <div className="space-y-5">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em] pl-1">Neural Engine Selection</label>
+                <div className="grid grid-cols-1 gap-3">
                   {(['auto', 'gemini', 'local'] as const).map((m) => (
                     <button
                       key={m}
                       onClick={() => setEngine(m)}
-                      className={`flex items-center justify-between px-6 py-4 rounded-[1.25rem] border transition-all ${
+                      className={`flex items-center justify-between px-8 py-5 rounded-2xl border transition-all ${
                         engine === m 
                           ? 'bg-white/10 border-white/20 text-white' 
                           : 'bg-white/[0.02] border-white/5 text-slate-500 hover:border-white/10'
                       }`}
                     >
                       <div className="text-left">
-                        <div className="text-xs font-black uppercase tracking-wider">
-                          {m === 'auto' ? 'Hybrid Mode' : m === 'gemini' ? 'Cloud Force' : 'Local Only'}
+                        <div className="text-[11px] font-black uppercase tracking-widest">
+                          {m === 'auto' ? 'Hybrid Cascade' : m === 'gemini' ? 'Direct Neural' : 'Edge Inference'}
                         </div>
-                        <div className="text-[9px] font-medium opacity-60 mt-0.5">
-                          {m === 'auto' && "Smart fallback based on availability"}
-                          {m === 'gemini' && "Highest accuracy via Gemini API"}
-                          {m === 'local' && "Private analysis on your server"}
+                        <div className="text-[10px] font-medium opacity-40 mt-1">
+                          {m === 'auto' && "Cloud-priority with local failback"}
+                          {m === 'gemini' && "Top-tier accuracy via Gemini"}
+                          {m === 'local' && "Strictly local transformer processing"}
                         </div>
                       </div>
-                      {engine === m && <div className="w-2 h-2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" />}
+                      {engine === m && <div className="w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,1)]" />}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest pl-1">API Authentication</label>
+              <div className="space-y-4">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.25em] pl-1">Private Auth Key</label>
                 <input 
                   type="password" 
                   value={userApiKey}
                   onChange={(e) => setUserApiKey(e.target.value)}
-                  placeholder="Custom Gemini API Key"
-                  className="w-full px-6 py-4 bg-white/[0.03] border border-white/5 rounded-2xl text-white placeholder:text-slate-800 focus:border-white/20 outline-none transition-all font-mono text-sm"
+                  placeholder="Paste secure token..."
+                  className="w-full px-8 py-5 bg-white/[0.03] border border-white/5 rounded-2xl text-white placeholder:text-slate-800 focus:border-white/20 outline-none transition-all font-mono text-xs tracking-wider"
                 />
-                <p className="text-[9px] text-slate-700 pl-1 leading-relaxed">
-                  Leave blank to use the server's default configuration.
+                <p className="text-[10px] text-slate-700 pl-1 leading-relaxed font-medium">
+                  Defaulting to system-level credentials if null.
                 </p>
               </div>
               
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <button 
                   onClick={onSave}
-                  className="flex-1 bg-white text-black font-black py-5 rounded-2xl hover:bg-slate-200 transition-all uppercase text-xs tracking-[0.1em]"
+                  className="flex-1 bg-white text-black font-black py-5 rounded-2xl hover:bg-slate-100 transition-all uppercase text-[11px] tracking-[0.2em] shadow-2xl"
                 >
-                  Apply Changes
+                  Sync Logic
                 </button>
                 <button 
                   onClick={onClose}
-                  className="bg-white/5 text-slate-500 px-6 font-bold py-5 rounded-2xl hover:bg-white/10 transition-all uppercase text-xs"
+                  className="bg-white/5 text-slate-600 px-8 font-black py-5 rounded-2xl hover:bg-white/10 transition-all uppercase text-[11px] tracking-[0.1em] border border-white/5"
                 >
-                  Discard
+                  Nullify
                 </button>
               </div>
             </div>

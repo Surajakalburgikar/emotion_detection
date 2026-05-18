@@ -74,68 +74,84 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#050505] text-slate-400 font-sans selection:bg-white/10 overflow-x-hidden">
       {/* Header */}
-      <header className="fixed top-0 w-full z-40 bg-[#050505]/80 backdrop-blur-md border-b border-white/5 px-8 py-5 flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-black shadow-lg">
-            <BrainCircuit size={18} strokeWidth={2.5} />
+      <header className="fixed top-0 w-full z-40 bg-[#050505]/60 backdrop-blur-2xl border-b border-white/5 px-10 py-6 flex justify-between items-center">
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-2xl bg-white flex items-center justify-center text-black shadow-[0_0_30px_-5px_rgba(255,255,255,0.5)]">
+            <BrainCircuit size={22} strokeWidth={2.5} />
           </div>
-          <h1 className="text-sm font-black uppercase tracking-[0.3em] text-white">Sentiments</h1>
+          <div>
+            <h1 className="text-xs font-black uppercase tracking-[0.4em] text-white">Sentiments</h1>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Tooltip text="View History">
+        <div className="flex items-center gap-3">
+          <Tooltip text="History Archive">
             <button 
               onClick={() => setShowHistory(true)}
-              className="p-2.5 text-slate-500 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+              className="p-3 text-slate-500 hover:text-white hover:bg-white/5 rounded-2xl transition-all border border-transparent hover:border-white/10"
             >
-              <HistoryIcon size={18} />
+              <HistoryIcon size={20} />
             </button>
           </Tooltip>
-          <Tooltip text="Settings">
+          <Tooltip text="Engine Config">
             <button 
               onClick={() => setShowSettings(true)}
-              className="p-2.5 text-slate-500 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+              className="p-3 text-slate-500 hover:text-white hover:bg-white/5 rounded-2xl transition-all border border-transparent hover:border-white/10"
             >
-              <SettingsIcon size={18} />
+              <SettingsIcon size={20} />
             </button>
           </Tooltip>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto pt-40 pb-32 px-8 relative z-10">
-        <div className="mb-14 text-center">
+      <main className="max-w-5xl mx-auto pt-48 pb-40 px-10 relative z-10">
+        <div className="mb-20 text-center">
           <motion.h2 
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tighter"
+            className="text-5xl md:text-7xl font-black text-white mb-6 tracking-tighter"
           >
-            Emotion detection <span className="text-slate-700 font-normal italic">from text.</span>
+            Emotion <span className="text-slate-800 font-normal italic">detection.</span>
           </motion.h2>
         </div>
 
-        <div className="relative max-w-2xl mx-auto pt-4">
-          <div className="relative">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Type your text here..."
-              className={`w-full h-56 p-8 text-lg bg-[#0A0A0A] border rounded-3xl text-white placeholder:text-slate-800 outline-none transition-all ${
-                text.length > MAX_CHARS ? 'border-rose-500' : 'border-white/10 focus:border-white/20'
-              }`}
-            />
-            <div className="absolute top-4 right-8 text-[10px] font-black tracking-widest text-slate-700">
-              <span className={text.length > MAX_CHARS ? 'text-rose-500' : ''}>{text.length}</span> / {MAX_CHARS}
+        <div className="relative max-w-3xl mx-auto pt-8">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="relative group"
+          >
+            <div className="absolute -inset-1 bg-gradient-to-r from-white/10 to-transparent rounded-[2.5rem] blur opacity-25 group-hover:opacity-40 transition duration-1000 group-hover:duration-200 pointer-events-none"></div>
+            <div className="relative">
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Share your thoughts, a story, or a simple sentence..."
+                className={`w-full h-72 p-10 text-xl font-medium bg-[#0A0A0A] border rounded-[2.5rem] text-white placeholder:text-slate-800 outline-none transition-all resize-none shadow-2xl leading-relaxed ${
+                  text.length > MAX_CHARS ? 'border-rose-500/50' : 'border-white/5 focus:border-white/20 focus:bg-[#0C0C0C]'
+                }`}
+              />
+              <div className="absolute top-6 right-10 text-[10px] font-black tracking-widest text-slate-700 flex items-center gap-2">
+                <span className={text.length > MAX_CHARS ? 'text-rose-500' : ''}>{text.length}</span>
+                <div className="w-px h-2 bg-white/10" />
+                <span>{MAX_CHARS}</span>
+              </div>
+              <div className="absolute bottom-8 right-8">
+                <button
+                  onClick={handleDetect}
+                  disabled={loading || !text.trim() || text.length > MAX_CHARS}
+                  className="group/btn relative bg-white text-black hover:bg-slate-100 disabled:bg-white/5 disabled:text-slate-700 px-10 py-4 rounded-2xl font-black transition-all active:scale-95 flex items-center gap-2.5 overflow-hidden shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] disabled:shadow-none"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-tr from-black/5 to-transparent opacity-0 group-hover/btn:opacity-100 transition-opacity" />
+                  {loading ? (
+                    <Loader2 className="animate-spin" size={20} />
+                  ) : (
+                    <Sparkles className="group-hover/btn:rotate-12 transition-transform" size={20} />
+                  )}
+                  <span className="relative z-10 text-xs tracking-[0.15em]">ANALYZE SENTIMENT</span>
+                </button>
+              </div>
             </div>
-            <div className="absolute bottom-6 right-6">
-              <button
-                onClick={handleDetect}
-                disabled={loading || !text.trim() || text.length > MAX_CHARS}
-                className="bg-white text-black hover:bg-slate-200 disabled:bg-slate-900 disabled:text-slate-700 px-8 py-3 rounded-2xl font-black transition-all active:scale-95 flex items-center gap-2"
-              >
-                {loading ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />}
-                <span>ANALYZE</span>
-              </button>
-            </div>
-          </div>
+          </motion.div>
         </div>
 
         <AnimatePresence mode="wait">
